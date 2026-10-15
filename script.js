@@ -496,6 +496,7 @@ if (typeof document !== 'undefined') {
   const checkoutConfirmedBox = document.getElementById('checkoutConfirmedBox');
   const orderReceiptDetails = document.getElementById('orderReceiptDetails');
   const submitOrderBtn = document.getElementById('submitOrderBtn');
+  const checkoutErrorBanner = document.getElementById('checkoutErrorBanner');
   const trackConfirmedOrderBtn = document.getElementById('trackConfirmedOrderBtn');
   const closeConfirmedModalBtn = document.getElementById('closeConfirmedModalBtn');
 
@@ -507,6 +508,10 @@ if (typeof document !== 'undefined') {
     if (checkoutBackdrop) checkoutBackdrop.hidden = !open;
     document.body.style.overflow = open ? 'hidden' : '';
     if (open) {
+      if (checkoutErrorBanner) {
+        checkoutErrorBanner.style.display = 'none';
+        checkoutErrorBanner.textContent = '';
+      }
       if (checkoutConfirmedBox) checkoutConfirmedBox.hidden = true;
       if (checkoutForm) {
         checkoutForm.hidden = false;
@@ -627,21 +632,54 @@ if (typeof document !== 'undefined') {
         submitOrderBtn.disabled = true;
         submitOrderBtn.textContent = 'Initiating Secure Razorpay Order...';
       }
+      if (checkoutErrorBanner) {
+        checkoutErrorBanner.style.display = 'none';
+        checkoutErrorBanner.textContent = '';
+      }
+
+      function showCheckoutError(msg) {
+        console.error('[WINGS8 Checkout Error]:', msg);
+        if (checkoutErrorBanner) {
+          checkoutErrorBanner.style.display = 'block';
+          checkoutErrorBanner.textContent = msg;
+          checkoutErrorBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else {
+          alert('Checkout Error: ' + msg);
+        }
+        if (submitOrderBtn) {
+          submitOrderBtn.disabled = false;
+          submitOrderBtn.textContent = 'Proceed to Razorpay Payment';
+        }
+      }
 
       try {
         // Step 1: Create verified Razorpay order on our server
-        const createOrderRes = await fetch('/api/create-order', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            customer: data,
-            items: cart.map((i) => ({ id: i.id, qty: i.qty }))
-          })
-        });
+        let createOrderRes;
+        try {
+          createOrderRes = await fetch('/api/create-order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              customer: data,
+              items: cart.map((i) => ({ id: i.id, qty: i.qty }))
+            })
+          });
+        } catch (netErr) {
+          throw new Error('Network connection error: Unable to reach WINGS8 order servers. Please check your internet connection.');
+        }
 
         if (!createOrderRes.ok) {
-          const errData = await createOrderRes.json().catch(() => ({}));
-          throw new Error(errData.error || 'Failed to create order on server.');
+          let userMessage = 'Failed to create order on server.';
+          if (createOrderRes.status === 404) {
+            userMessage = 'Checkout service endpoint not found (HTTP 404). Backend Netlify Functions are initializing or route is unmapped.';
+          } else if (createOrderRes.status === 503) {
+            const errData = await createOrderRes.json().catch(() => ({}));
+            userMessage = errData.error || 'Razorpay payment gateway is not configured on the server. Please configure credentials in your hosting dashboard.';
+          } else {
+            const errData = await createOrderRes.json().catch(() => ({}));
+            userMessage = errData.error || `Order creation failed (HTTP ${createOrderRes.status}).`;
+          }
+          throw new Error(userMessage);
         }
 
         const serverOrder = await createOrderRes.json();
@@ -660,16 +698,92 @@ if (typeof document !== 'undefined') {
           }
         }
 
-        // Step 2: Redirect user to the Razorpay Payment Gateway page
-        const gatewayUrl = `/razorpay-gateway.html?orderRef=${encodeURIComponent(serverOrder.orderRef)}&amount=${serverOrder.amountInINR}&amountPaise=${serverOrder.amountInPaise}&name=${encodeURIComponent(serverOrder.customer.name)}&email=${encodeURIComponent(serverOrder.customer.email)}&phone=${encodeURIComponent(serverOrder.customer.phone)}`;
-        
-        window.location.href = gatewayUrl;
-      } catch (err) {
-        alert(`Checkout Error: ${err.message}`);
-        if (submitOrderBtn) {
-          submitOrderBtn.disabled = false;
-          submitOrderBtn.textContent = 'Proceed to Razorpay Payment';
+        // Step 2: Open official Razorpay Checkout modal if Razorpay script is loaded and live key is present
+        if (typeof window.Razorpay === 'function' && serverOrder.keyId && !serverOrder.isSimulated) {
+          const rzpOptions = {
+            key: serverOrder.keyId,
+            amount: serverOrder.amountInPaise,
+            currency: serverOrder.currency || 'INR',
+            name: 'WINGS8',
+            description: 'Launch Hardware Reservation',
+            image: 'assets/slide_1_p1_i3.png',
+            order_id: serverOrder.razorpayOrderId,
+            prefill: {
+              name: serverOrder.customer?.name || data.name,
+              email: serverOrder.customer?.email || data.email,
+              contact: serverOrder.customer?.phone || data.phone
+            },
+            notes: {
+              orderRef: serverOrder.orderRef
+            },
+            theme: {
+              color: '#e0161c'
+            },
+            modal: {
+              ondismiss: function () {
+                if (submitOrderBtn) {
+                  submitOrderBtn.disabled = false;
+                  submitOrderBtn.textContent = 'Proceed to Razorpay Payment';
+                }
+              }
+            },
+            handler: async function (response) {
+              if (submitOrderBtn) {
+                submitOrderBtn.disabled = true;
+                submitOrderBtn.textContent = 'Verifying Payment Cryptography...';
+              }
+              try {
+                const verifyRes = await fetch('/api/verify-payment', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    orderRef: serverOrder.orderRef,
+                    razorpayOrderId: response.razorpay_order_id,
+                    razorpayPaymentId: response.razorpay_payment_id,
+                    razorpaySignature: response.razorpay_signature,
+                    paymentDetails: {
+                      gateway: 'razorpay'
+                    }
+                  })
+                });
+
+                const verifyData = await verifyRes.json().catch(() => ({}));
+                if (!verifyRes.ok || !verifyData.ok) {
+                  throw new Error(verifyData.error || 'Payment verification failed on server.');
+                }
+
+                // Verified success!
+                saveCart([]);
+                checkoutForm.reset();
+                showConfirmedOrder(verifyData.order);
+              } catch (verifyErr) {
+                showCheckoutError(`Payment verification error: ${verifyErr.message}`);
+                if (submitOrderBtn) {
+                  submitOrderBtn.disabled = false;
+                  submitOrderBtn.textContent = 'Retry Payment Verification';
+                }
+              }
+            }
+          };
+
+          const rzp = new window.Razorpay(rzpOptions);
+          rzp.on('payment.failed', function (resp) {
+            console.warn('[Razorpay Payment Failed]:', resp.error);
+            const failReason = resp.error?.description || 'Transaction unsuccessful or cancelled by user.';
+            showCheckoutError(`Payment failed: ${failReason}`);
+            if (submitOrderBtn) {
+              submitOrderBtn.disabled = false;
+              submitOrderBtn.textContent = 'Proceed to Razorpay Payment';
+            }
+          });
+          rzp.open();
+        } else {
+          // Fallback to Razorpay gateway page when script is blocked or in local test sandbox
+          const gatewayUrl = `/razorpay-gateway.html?orderRef=${encodeURIComponent(serverOrder.orderRef)}&razorpayOrderId=${encodeURIComponent(serverOrder.razorpayOrderId || '')}&amount=${serverOrder.amountInINR}&amountPaise=${serverOrder.amountInPaise}&name=${encodeURIComponent(serverOrder.customer.name)}&email=${encodeURIComponent(serverOrder.customer.email)}&phone=${encodeURIComponent(serverOrder.customer.phone)}`;
+          window.location.href = gatewayUrl;
         }
+      } catch (err) {
+        showCheckoutError(err.message || 'An unexpected error occurred during checkout.');
       }
     });
   }

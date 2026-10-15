@@ -1,7 +1,8 @@
-const { verifyPaymentSignature, getKeySecret } = require('../lib/razorpay');
+const { verifyPaymentSignature } = require('../lib/razorpay');
 const { getOrderByRef, recordVerifiedPayment } = require('../lib/db');
+const { netlifyAdapter } = require('../lib/netlify-adapter');
 
-module.exports = async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -25,21 +26,27 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const order = getOrderByRef(orderRef);
+    const order = await getOrderByRef(orderRef);
     if (!order) {
       return res.status(404).json({ ok: false, error: `Order not found with reference: ${orderRef}` });
     }
 
     // Verify order ID matches
-    if (order.payment.razorpayOrderId !== razorpayOrderId) {
+    if (order.payment?.razorpayOrderId !== razorpayOrderId) {
       return res.status(400).json({ ok: false, error: 'Razorpay order ID mismatch with stored order.' });
     }
 
-    // Verify signature
+    // Verify cryptographic signature
     let isValid = false;
-    if (order.payment.isSimulated) {
-      // In simulated development mode, signature must match the simulation pattern
-      isValid = Boolean(razorpaySignature && (razorpaySignature.startsWith('sim_sig_') || razorpaySignature.length === 64));
+    if (order.payment?.isSimulated) {
+      if (process.env.NODE_ENV === 'test') {
+        isValid = Boolean(razorpaySignature && (razorpaySignature.startsWith('sim_sig_') || razorpaySignature.length === 64));
+      } else {
+        return res.status(400).json({
+          ok: false,
+          error: 'Simulated orders cannot be verified in live production environment.'
+        });
+      }
     } else {
       isValid = verifyPaymentSignature({
         razorpayOrderId,
@@ -56,7 +63,7 @@ module.exports = async function handler(req, res) {
     }
 
     // Record verified payment in database
-    const updatedOrder = recordVerifiedPayment({
+    const updatedOrder = await recordVerifiedPayment({
       orderRef,
       razorpayPaymentId,
       razorpaySignature,
@@ -75,17 +82,20 @@ module.exports = async function handler(req, res) {
         pricing: updatedOrder.pricing,
         payment: {
           gateway: 'razorpay',
-          razorpayPaymentId: updatedOrder.payment.razorpayPaymentId,
-          paidAt: updatedOrder.payment.paidAt
+          razorpayPaymentId: updatedOrder.payment?.razorpayPaymentId,
+          paidAt: updatedOrder.payment?.paidAt
         },
         tracking: updatedOrder.tracking
       }
     });
   } catch (err) {
-    console.error('Error in /api/verify-payment:', err);
+    console.error('Error in /api/verify-payment:', err.message);
     return res.status(500).json({
       ok: false,
       error: err.message || 'Payment verification failed.'
     });
   }
-};
+}
+
+handler.handler = netlifyAdapter(handler);
+module.exports = handler;

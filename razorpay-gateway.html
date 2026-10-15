@@ -1178,6 +1178,7 @@
     const customerName = params.get('name') || 'Customer';
     const customerEmail = params.get('email') || '';
     const customerPhone = params.get('phone') || '';
+    const razorpayOrderId = params.get('razorpayOrderId') || '';
 
     // Render displays
     document.getElementById('orderRefDisplay').textContent = orderRef;
@@ -1317,7 +1318,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             orderRef,
-            razorpayOrderId: `order_${Date.now().toString(36)}`,
+            razorpayOrderId: razorpayOrderId || `order_${Date.now().toString(36)}`,
             razorpayPaymentId: simPayId,
             razorpaySignature: simSig,
             paymentDetails: {

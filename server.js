@@ -66,6 +66,7 @@ function parseBody(req) {
       }
     });
     req.on('end', () => {
+      req.rawBody = data;
       try {
         resolve(data ? JSON.parse(data) : {});
       } catch {

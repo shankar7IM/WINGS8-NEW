@@ -1,15 +1,16 @@
 const { listOrders, updateOrderStatus, getOrderByRef } = require('../lib/db');
+const { netlifyAdapter } = require('../lib/netlify-adapter');
 
 function isAuthorized(req) {
   const expectedKey = process.env.ADMIN_API_KEY || 'wings8_dev_admin_2026';
   const providedKey = req.headers['x-admin-key'] || req.query?.adminKey;
-  return providedKey === expectedKey;
+  return Boolean(providedKey && providedKey === expectedKey);
 }
 
-module.exports = async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-key, Authorization');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -20,16 +21,17 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method === 'GET') {
-    const orders = listOrders();
+    const orders = await listOrders();
+    const orderList = Array.isArray(orders) ? orders : [];
     const summary = {
-      total: orders.length,
-      paid: orders.filter((o) => o.status === 'paid').length,
-      pending: orders.filter((o) => o.status === 'pending_payment').length,
-      processing: orders.filter((o) => o.status === 'processing').length,
-      shipped: orders.filter((o) => o.status === 'shipped').length,
-      delivered: orders.filter((o) => o.status === 'delivered').length
+      total: orderList.length,
+      paid: orderList.filter((o) => o.status === 'paid').length,
+      pending: orderList.filter((o) => o.status === 'pending_payment').length,
+      processing: orderList.filter((o) => o.status === 'processing').length,
+      shipped: orderList.filter((o) => o.status === 'shipped').length,
+      delivered: orderList.filter((o) => o.status === 'delivered').length
     };
-    return res.status(200).json({ ok: true, summary, orders });
+    return res.status(200).json({ ok: true, summary, orders: orderList });
   }
 
   if (req.method === 'POST') {
@@ -41,7 +43,7 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-      const updated = updateOrderStatus({
+      const updated = await updateOrderStatus({
         orderRef,
         status,
         note,
@@ -55,4 +57,7 @@ module.exports = async function handler(req, res) {
   }
 
   return res.status(405).json({ ok: false, error: 'Method not allowed.' });
-};
+}
+
+handler.handler = netlifyAdapter(handler);
+module.exports = handler;

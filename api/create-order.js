@@ -1,9 +1,9 @@
 const { calculateOrderTotal } = require('../lib/products');
-const { createRazorpayOrder, getKeyId } = require('../lib/razorpay');
+const { createRazorpayOrder, getKeyId, isCredentialsConfigured } = require('../lib/razorpay');
 const { createOrder } = require('../lib/db');
+const { netlifyAdapter } = require('../lib/netlify-adapter');
 
-module.exports = async function handler(req, res) {
-  // Support CORS
+async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -37,27 +37,45 @@ module.exports = async function handler(req, res) {
 
     // Create Razorpay Order
     const receipt = `rcpt_${Date.now()}`;
-    const rzOrder = await createRazorpayOrder({
-      amountInPaise: calculation.totalInPaise,
-      currency: calculation.currency,
-      receipt,
-      notes: {
-        customer_name: customer.name,
-        customer_email: customer.email,
-        customer_phone: customer.phone,
-        region: customer.region || 'India'
+    let rzOrder;
+    try {
+      rzOrder = await createRazorpayOrder({
+        amountInPaise: calculation.totalInPaise,
+        currency: calculation.currency,
+        receipt,
+        notes: {
+          customer_name: customer.name,
+          customer_email: customer.email,
+          customer_phone: customer.phone,
+          region: customer.region || 'India'
+        }
+      });
+    } catch (orderErr) {
+      console.error('[Create Order Razorpay API Failure]:', orderErr.message);
+      // If credentials missing or invalid in live/production, return 503 configuration error
+      if (!isCredentialsConfigured() && process.env.ALLOW_TEST_MOCKS !== 'true') {
+        return res.status(503).json({
+          ok: false,
+          code: 'RAZORPAY_NOT_CONFIGURED',
+          error: 'Razorpay API credentials are not configured on the server. Please set valid RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the Netlify dashboard.'
+        });
       }
-    });
+      return res.status(502).json({
+        ok: false,
+        code: 'RAZORPAY_API_ERROR',
+        error: orderErr.message || 'Razorpay order creation failed.'
+      });
+    }
 
     // Save order in database
-    const savedOrder = createOrder({
+    const savedOrder = await createOrder({
       customer,
       items: calculation.items,
       totalInPaise: calculation.totalInPaise,
       totalInINR: calculation.totalInINR,
       currency: calculation.currency,
       razorpayOrderId: rzOrder.id,
-      isSimulated: rzOrder.is_simulated
+      isSimulated: Boolean(rzOrder.is_simulated)
     });
 
     return res.status(200).json({
@@ -76,10 +94,13 @@ module.exports = async function handler(req, res) {
       }
     });
   } catch (err) {
-    console.error('Error in /api/create-order:', err);
+    console.error('Error in /api/create-order:', err.message);
     return res.status(400).json({
       ok: false,
       error: err.message || 'Failed to process order creation.'
     });
   }
-};
+}
+
+handler.handler = netlifyAdapter(handler);
+module.exports = handler;

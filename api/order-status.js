@@ -1,6 +1,7 @@
 const { findOrderByEmailAndRef, getOrderByRef } = require('../lib/db');
+const { netlifyAdapter } = require('../lib/netlify-adapter');
 
-module.exports = async function handler(req, res) {
+async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -20,10 +21,10 @@ module.exports = async function handler(req, res) {
   }
 
   let order = null;
-  if (email && typeof email === 'string') {
-    order = findOrderByEmailAndRef(orderRef, email);
+  if (email && typeof email === 'string' && email.trim()) {
+    order = await findOrderByEmailAndRef(orderRef.trim(), email.trim());
   } else {
-    order = getOrderByRef(orderRef.trim());
+    order = await getOrderByRef(orderRef.trim());
   }
 
   if (!order) {
@@ -42,9 +43,9 @@ module.exports = async function handler(req, res) {
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
       customer: {
-        name: order.customer.name,
-        city: order.customer.city,
-        region: order.customer.region
+        name: order.customer?.name,
+        city: order.customer?.city,
+        region: order.customer?.region
       },
       items: order.items,
       pricing: order.pricing,
@@ -57,4 +58,7 @@ module.exports = async function handler(req, res) {
       statusHistory: order.statusHistory
     }
   });
-};
+}
+
+handler.handler = netlifyAdapter(handler);
+module.exports = handler;

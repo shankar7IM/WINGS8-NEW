@@ -1,3 +1,6 @@
+process.env.NODE_ENV = 'test';
+process.env.ALLOW_TEST_MOCKS = 'true';
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
