@@ -48,6 +48,8 @@ const MIME_TYPES = {
 
 // Route mapping for serverless handlers
 const apiRoutes = {
+  '/api/diagnostic': require('./api/diagnostic'),
+  '/api/health': require('./api/diagnostic'),
   '/api/create-order': require('./api/create-order'),
   '/api/verify-payment': require('./api/verify-payment'),
   '/api/webhook': require('./api/webhook'),

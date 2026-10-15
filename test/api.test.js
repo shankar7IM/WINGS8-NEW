@@ -105,8 +105,14 @@ test('POST /api/create-order rejects invalid or in-development product identifie
 test('POST /api/create-order handles missing Razorpay credentials in production mode', async () => {
   const originalMocks = process.env.ALLOW_TEST_MOCKS;
   const originalNodeEnv = process.env.NODE_ENV;
+  const originalKeyId = process.env.RAZORPAY_KEY_ID;
+  const originalKeySecret = process.env.RAZORPAY_KEY_SECRET;
   try {
     delete process.env.ALLOW_TEST_MOCKS;
+    delete process.env.RAZORPAY_KEY_ID;
+    delete process.env.RAZORPAY_KEY_SECRET;
+    delete process.env.RZP_KEY_ID;
+    delete process.env.RZP_KEY_SECRET;
     process.env.NODE_ENV = 'production';
 
     const req = {
@@ -133,6 +139,8 @@ test('POST /api/create-order handles missing Razorpay credentials in production 
   } finally {
     process.env.ALLOW_TEST_MOCKS = originalMocks;
     process.env.NODE_ENV = originalNodeEnv;
+    if (originalKeyId) process.env.RAZORPAY_KEY_ID = originalKeyId;
+    if (originalKeySecret) process.env.RAZORPAY_KEY_SECRET = originalKeySecret;
   }
 });
 
@@ -375,4 +383,48 @@ test('Netlify adapter transforms event/context and handles CORS preflight', asyn
   assert.equal(b64Res.statusCode, 200);
   const b64Parsed = JSON.parse(b64Res.body);
   assert.equal(b64Parsed.echo.encoded, true);
+});
+
+test('GET /api/diagnostic returns safe diagnostics without exposing secrets', async () => {
+  const diagnosticHandler = require('../api/diagnostic');
+  const req = { method: 'GET' };
+  const res = createMockRes();
+
+  await diagnosticHandler(req, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.data.ok, true);
+  assert.equal(res.data.service, 'WINGS8 Backend & Razorpay Integration');
+  assert.ok(typeof res.data.razorpay === 'object');
+  assert.ok('isConfigured' in res.data.razorpay);
+  assert.ok('hasKeyId' in res.data.razorpay);
+  assert.ok('hasKeySecret' in res.data.razorpay);
+  // Ensure secret values are strictly not returned in diagnostic response
+  assert.equal(res.data.razorpay.keySecret, undefined);
+  assert.equal(res.data.razorpay.secret, undefined);
+});
+
+test('lib/razorpay resolves credentials across aliases and strips quotes', () => {
+  const { getKeyId, getKeySecret, isCredentialsConfigured } = require('../lib/razorpay');
+
+  const oldKey = process.env.RAZORPAY_KEY_ID;
+  const oldSecret = process.env.RAZORPAY_KEY_SECRET;
+
+  try {
+    delete process.env.RAZORPAY_KEY_ID;
+    delete process.env.RAZORPAY_KEY_SECRET;
+
+    // Test alias RZP_KEY_ID with quotes
+    process.env.RZP_KEY_ID = '"rzp_test_AliasTest12345"';
+    process.env.RZP_KEY_SECRET = "'secret_alias_test_value_12345'";
+
+    assert.equal(getKeyId(), 'rzp_test_AliasTest12345');
+    assert.equal(getKeySecret(), 'secret_alias_test_value_12345');
+    assert.equal(isCredentialsConfigured(), true);
+  } finally {
+    delete process.env.RZP_KEY_ID;
+    delete process.env.RZP_KEY_SECRET;
+    if (oldKey) process.env.RAZORPAY_KEY_ID = oldKey;
+    if (oldSecret) process.env.RAZORPAY_KEY_SECRET = oldSecret;
+  }
 });

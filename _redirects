@@ -1,7 +1,9 @@
-/api/admin/orders   /.netlify/functions/admin-orders   200!
-/api/admin-orders   /.netlify/functions/admin-orders   200!
-/api/create-order   /.netlify/functions/create-order   200!
+/api/diagnostic   /.netlify/functions/diagnostic   200!
+/api/health       /.netlify/functions/diagnostic   200!
+/api/admin/orders /.netlify/functions/admin-orders 200!
+/api/admin-orders /.netlify/functions/admin-orders 200!
+/api/create-order /.netlify/functions/create-order 200!
 /api/verify-payment /.netlify/functions/verify-payment 200!
-/api/webhook        /.netlify/functions/webhook        200!
-/api/order-status   /.netlify/functions/order-status   200!
-/api/*              /.netlify/functions/:splat         200!
+/api/webhook      /.netlify/functions/webhook      200!
+/api/order-status /.netlify/functions/order-status 200!
+/api/*            /.netlify/functions/:splat       200!
