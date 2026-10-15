@@ -56,6 +56,18 @@
   force = true
 
 [[redirects]]
+  from = "/api/enquiry"
+  to = "/.netlify/functions/enquiry"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/distributor"
+  to = "/.netlify/functions/enquiry"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200

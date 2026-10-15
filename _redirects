@@ -6,4 +6,6 @@
 /api/verify-payment /.netlify/functions/verify-payment 200!
 /api/webhook      /.netlify/functions/webhook      200!
 /api/order-status /.netlify/functions/order-status 200!
+/api/enquiry      /.netlify/functions/enquiry      200!
+/api/distributor  /.netlify/functions/enquiry      200!
 /api/*            /.netlify/functions/:splat       200!

@@ -55,7 +55,9 @@ const apiRoutes = {
   '/api/webhook': require('./api/webhook'),
   '/api/order-status': require('./api/order-status'),
   '/api/admin/orders': require('./api/admin-orders'),
-  '/api/admin-orders': require('./api/admin-orders')
+  '/api/admin-orders': require('./api/admin-orders'),
+  '/api/enquiry': require('./api/enquiry'),
+  '/api/distributor': require('./api/enquiry')
 };
 
 function parseBody(req) {

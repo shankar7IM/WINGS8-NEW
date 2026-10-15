@@ -1583,7 +1583,7 @@
         </div>
       </div>
     </div>
-
+  </div>
 
   <!-- ORDER TRACKING MODAL -->
   <div class="track-backdrop" id="trackBackdrop" hidden></div>
@@ -1618,7 +1618,8 @@
     </div>
   </div>
 
-  <!-- BECOME A DISTRIBUTOR MODAL -->
+  <!-- BECOME A DISTRIBUTOR MODAL & ANCHOR TARGET -->
+  <div id="distributor" class="distributor-anchor" aria-hidden="true"></div>
   <div class="distributor-backdrop" id="distributorBackdrop" hidden></div>
   <div class="distributor-modal" id="distributorModal" role="dialog" aria-modal="true" aria-labelledby="distributorModalTitle" hidden>
     <div class="distributor-modal__dialog">
@@ -1639,7 +1640,7 @@
             </h2>
 
             <p class="distributor-modal__desc">
-              Partner with us and bring WINGS8 to more users across India.
+              Partner with WINGS8 to distribute our sovereign OS devices and hardware across India and international regions.
             </p>
 
             <!-- Three Distributor Benefits -->
@@ -1685,7 +1686,7 @@
               </div>
             </div>
 
-            <!-- Phone Card without business hours -->
+            <!-- Direct Phone Card -->
             <div class="distributor-phone-card">
               <div class="distributor-phone-badge" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1696,34 +1697,150 @@
                 <a href="tel:+919489377799" class="distributor-phone-number">+91 94893 77799</a>
               </div>
             </div>
+
+            <!-- Direct Call CTA -->
+            <a href="tel:+919489377799" class="distributor-call-btn" id="distributorCallBtn">
+              <svg class="distributor-call-btn__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+              </svg>
+              <span class="distributor-call-btn__text">Call Us Directly</span>
+              <span class="distributor-call-btn__arrow" aria-hidden="true">&rarr;</span>
+            </a>
           </div>
 
-          <!-- Right Column: Futuristic Product Showcase on Illuminated Stage -->
-          <div class="distributor-modal__right" aria-hidden="true">
-            <div class="distributor-stage">
-              <div class="distributor-stage__glow"></div>
-              <div class="distributor-stage__products">
-                <div class="distributor-product distributor-product--usb">
-                  <img src="assets/w8-usb-upright.png" alt="W8 USB" class="distributor-product__img" width="130" height="220" loading="lazy">
-                  <div class="distributor-product__shadow"></div>
+          <!-- Right Column: Distributor Application Form & Confirmation -->
+          <div class="distributor-modal__right">
+            <div class="distributor-form-wrapper">
+              <div class="distributor-form-head">
+                <h3 class="distributor-form-title">Distributor Application Form</h3>
+                <p class="distributor-form-desc">Submit your company details to receive official distributor terms, tier pricing, and territorial allocation.</p>
+              </div>
+
+              <!-- Status Banner for General Alert / Errors -->
+              <div class="distributor-status-banner" id="distributorStatusBanner" role="alert" hidden></div>
+
+              <!-- Application Form -->
+              <form class="distributor-form" id="distributorForm" novalidate>
+                <div class="distributor-form__fields">
+                  <div class="field">
+                    <label for="dist-name">Full Name <span class="req" aria-hidden="true">*</span></label>
+                    <input id="dist-name" name="name" type="text" autocomplete="name" placeholder="e.g. Ramesh Kumar" required>
+                    <p class="err" id="err-dist-name" role="alert"></p>
+                  </div>
+
+                  <div class="field">
+                    <label for="dist-organisation">Organisation / Company <span class="req" aria-hidden="true">*</span></label>
+                    <input id="dist-organisation" name="organisation" type="text" autocomplete="organization" placeholder="e.g. Apex Tech Distribution" required>
+                    <p class="err" id="err-dist-organisation" role="alert"></p>
+                  </div>
+
+                  <div class="field">
+                    <label for="dist-email">Work Email <span class="req" aria-hidden="true">*</span></label>
+                    <input id="dist-email" name="email" type="email" autocomplete="email" placeholder="e.g. ramesh@apextech.in" required>
+                    <p class="err" id="err-dist-email" role="alert"></p>
+                  </div>
+
+                  <div class="field">
+                    <label for="dist-phone">Mobile Phone (+91)</label>
+                    <input id="dist-phone" name="phone" type="tel" autocomplete="tel" placeholder="e.g. +91 98765 43210">
+                    <p class="err" id="err-dist-phone" role="alert"></p>
+                  </div>
+
+                  <div class="field field--full">
+                    <label for="dist-region">Operating State / Region <span class="req" aria-hidden="true">*</span></label>
+                    <select id="dist-region" name="region" required>
+                      <option value="">Select State / Region / UT</option>
+                      <optgroup label="States">
+                        <option value="Andhra Pradesh">Andhra Pradesh</option>
+                        <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                        <option value="Assam">Assam</option>
+                        <option value="Bihar">Bihar</option>
+                        <option value="Chhattisgarh">Chhattisgarh</option>
+                        <option value="Goa">Goa</option>
+                        <option value="Gujarat">Gujarat</option>
+                        <option value="Haryana">Haryana</option>
+                        <option value="Himachal Pradesh">Himachal Pradesh</option>
+                        <option value="Jharkhand">Jharkhand</option>
+                        <option value="Karnataka">Karnataka</option>
+                        <option value="Kerala">Kerala</option>
+                        <option value="Madhya Pradesh">Madhya Pradesh</option>
+                        <option value="Maharashtra">Maharashtra</option>
+                        <option value="Manipur">Manipur</option>
+                        <option value="Meghalaya">Meghalaya</option>
+                        <option value="Mizoram">Mizoram</option>
+                        <option value="Nagaland">Nagaland</option>
+                        <option value="Odisha">Odisha</option>
+                        <option value="Punjab">Punjab</option>
+                        <option value="Rajasthan">Rajasthan</option>
+                        <option value="Sikkim">Sikkim</option>
+                        <option value="Tamil Nadu">Tamil Nadu</option>
+                        <option value="Telangana">Telangana</option>
+                        <option value="Tripura">Tripura</option>
+                        <option value="Uttar Pradesh">Uttar Pradesh</option>
+                        <option value="Uttarakhand">Uttarakhand</option>
+                        <option value="West Bengal">West Bengal</option>
+                      </optgroup>
+                      <optgroup label="Union Territories">
+                        <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
+                        <option value="Chandigarh">Chandigarh</option>
+                        <option value="Dadra and Nagar Haveli and Daman and Diu">Dadra and Nagar Haveli and Daman and Diu</option>
+                        <option value="Delhi">Delhi</option>
+                        <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+                        <option value="Ladakh">Ladakh</option>
+                        <option value="Lakshadweep">Lakshadweep</option>
+                        <option value="Puducherry">Puducherry</option>
+                      </optgroup>
+                      <optgroup label="International">
+                        <option value="Europe">Europe</option>
+                        <option value="Other International">Other International</option>
+                      </optgroup>
+                    </select>
+                    <p class="err" id="err-dist-region" role="alert"></p>
+                  </div>
+
+                  <div class="field field--full">
+                    <label for="dist-message">Territory &amp; Distribution Reach (optional)</label>
+                    <textarea id="dist-message" name="message" rows="3" placeholder="Tell us about your distribution footprint, retail network, or target volume..."></textarea>
+                    <p class="err" id="err-dist-message" role="alert"></p>
+                  </div>
                 </div>
-                <div class="distributor-product distributor-product--tv">
-                  <img src="assets/w8-tv-upright.png" alt="W8 TV" class="distributor-product__img" width="130" height="220" loading="lazy">
-                  <div class="distributor-product__shadow"></div>
+
+                <div class="distributor-form__actions">
+                  <button class="btn btn--red distributor-form__submit" type="submit" id="distributorSubmitBtn">
+                    <span class="btn__text">Submit Distributor Application</span>
+                    <span class="btn__spinner" id="distributorSpinner" aria-hidden="true" hidden></span>
+                  </button>
+                </div>
+              </form>
+
+              <!-- Confirmed Application Panel -->
+              <div class="distributor-confirmed-box" id="distributorConfirmedBox" hidden>
+                <div class="confirmed-badge">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Application Received &amp; Logged</span>
+                </div>
+                <h3 class="h3" style="margin-top: 14px;">Thank you for your partnership interest!</h3>
+                <p style="color: var(--mute-light); font-size: 0.95rem; margin-top: 6px;">Your distributor application has been registered with WINGS8. Our business development team will review your territory requirements and contact you within 24–48 hours.</p>
+                <div class="order-receipt-summary" id="distributorReceiptDetails">
+                  <dl>
+                    <dt>Reference:</dt>
+                    <dd id="confirmedEnquiryRef">—</dd>
+                    <dt>Organisation:</dt>
+                    <dd id="confirmedEnquiryOrg">—</dd>
+                    <dt>Contact Email:</dt>
+                    <dd id="confirmedEnquiryEmail">—</dd>
+                    <dt>Territory / Region:</dt>
+                    <dd id="confirmedEnquiryRegion">—</dd>
+                  </dl>
+                </div>
+                <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap;">
+                  <button class="btn btn--ghost" type="button" id="distributorResetBtn">Submit Another Enquiry</button>
+                  <button class="btn btn--red" type="button" id="distributorCloseConfirmedBtn">Done</button>
                 </div>
               </div>
             </div>
           </div>
         </div>
-
-        <!-- Prominent Bottom Call Now Button -->
-        <a href="tel:+919489377799" class="distributor-call-btn" id="distributorCallBtn">
-          <svg class="distributor-call-btn__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-          </svg>
-          <span class="distributor-call-btn__text">Call Us Now</span>
-          <span class="distributor-call-btn__arrow" aria-hidden="true">&rarr;</span>
-        </a>
       </div>
     </div>
   </div>

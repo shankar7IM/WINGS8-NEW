@@ -969,11 +969,82 @@ if (typeof document !== 'undefined') {
     });
   }
 
-  // ---------- Become a Distributor Modal ----------
+  // ---------- Become a Distributor Modal & Form ----------
   const distributorModal = document.getElementById('distributorModal');
   const distributorBackdrop = document.getElementById('distributorBackdrop');
   const distributorCloseBtn = document.getElementById('distributorCloseBtn');
   const distributorLink = document.getElementById('distributorLink');
+  const distributorForm = document.getElementById('distributorForm');
+  const distributorStatusBanner = document.getElementById('distributorStatusBanner');
+  const distributorSubmitBtn = document.getElementById('distributorSubmitBtn');
+  const distributorSpinner = document.getElementById('distributorSpinner');
+  const distributorConfirmedBox = document.getElementById('distributorConfirmedBox');
+  const confirmedEnquiryRef = document.getElementById('confirmedEnquiryRef');
+  const confirmedEnquiryOrg = document.getElementById('confirmedEnquiryOrg');
+  const confirmedEnquiryEmail = document.getElementById('confirmedEnquiryEmail');
+  const confirmedEnquiryRegion = document.getElementById('confirmedEnquiryRegion');
+  const distributorResetBtn = document.getElementById('distributorResetBtn');
+  const distributorCloseConfirmedBtn = document.getElementById('distributorCloseConfirmedBtn');
+
+  const distFields = ['name', 'organisation', 'email', 'phone', 'region', 'message'];
+
+  function showDistributorStatus(msg, isError = true) {
+    if (!distributorStatusBanner) return;
+    distributorStatusBanner.hidden = false;
+    distributorStatusBanner.className = `distributor-status-banner ${isError ? 'is-error' : 'is-success'}`;
+    distributorStatusBanner.textContent = msg;
+    distributorStatusBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function hideDistributorStatus() {
+    if (!distributorStatusBanner) return;
+    distributorStatusBanner.hidden = true;
+    distributorStatusBanner.textContent = '';
+  }
+
+  function renderDistributorErrors(errors) {
+    let firstBad = null;
+    distFields.forEach((field) => {
+      const input = document.getElementById(`dist-${field}`);
+      const slot = document.getElementById(`err-dist-${field}`);
+      if (!slot) return;
+      slot.textContent = errors[field] || '';
+      if (input) {
+        if (errors[field]) {
+          input.setAttribute('aria-invalid', 'true');
+          firstBad = firstBad || input;
+        } else {
+          input.removeAttribute('aria-invalid');
+        }
+      }
+    });
+    if (firstBad) {
+      firstBad.focus();
+    }
+    return firstBad;
+  }
+
+  // Live clear errors on user interaction
+  distFields.forEach((field) => {
+    const input = document.getElementById(`dist-${field}`);
+    const slot = document.getElementById(`err-dist-${field}`);
+    if (input && slot) {
+      input.addEventListener('input', () => {
+        if (input.getAttribute('aria-invalid') === 'true') {
+          slot.textContent = '';
+          input.removeAttribute('aria-invalid');
+          hideDistributorStatus();
+        }
+      });
+      if (input.tagName === 'SELECT') {
+        input.addEventListener('change', () => {
+          slot.textContent = '';
+          input.removeAttribute('aria-invalid');
+          hideDistributorStatus();
+        });
+      }
+    }
+  });
 
   const setDistributorOpen = (open) => {
     if (!distributorModal) return;
@@ -981,7 +1052,12 @@ if (typeof document !== 'undefined') {
     if (distributorBackdrop) distributorBackdrop.hidden = !open;
     document.body.style.overflow = open ? 'hidden' : '';
     if (open) {
-      distributorCloseBtn?.focus();
+      const firstInput = document.getElementById('dist-name');
+      if (firstInput && !distributorForm?.hidden) {
+        firstInput.focus();
+      } else {
+        distributorCloseBtn?.focus();
+      }
     } else {
       distributorLink?.focus();
     }
@@ -995,6 +1071,113 @@ if (typeof document !== 'undefined') {
   distributorBackdrop?.addEventListener('click', () => setDistributorOpen(false));
   distributorModal?.addEventListener('click', (e) => {
     if (e.target === distributorModal) setDistributorOpen(false);
+  });
+
+  // URL hash change handler for #distributor
+  const checkDistributorHash = () => {
+    if (window.location.hash === '#distributor') {
+      setDistributorOpen(true);
+    }
+  };
+  window.addEventListener('hashchange', checkDistributorHash);
+  if (window.location.hash === '#distributor') {
+    setTimeout(checkDistributorHash, 100);
+  }
+
+  // Form submission handler
+  if (distributorForm) {
+    distributorForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideDistributorStatus();
+
+      const values = {
+        name: document.getElementById('dist-name')?.value || '',
+        organisation: document.getElementById('dist-organisation')?.value || '',
+        email: document.getElementById('dist-email')?.value || '',
+        phone: document.getElementById('dist-phone')?.value || '',
+        region: document.getElementById('dist-region')?.value || '',
+        message: document.getElementById('dist-message')?.value || ''
+      };
+
+      // Client-side validation using validateEnquiry
+      const errors = validateEnquiry(values);
+      const firstBad = renderDistributorErrors(errors);
+      if (firstBad) {
+        showDistributorStatus('Please fill in all required fields marked in red.', true);
+        return;
+      }
+
+      // UI loading state
+      if (distributorSubmitBtn) {
+        distributorSubmitBtn.disabled = true;
+        const textSpan = distributorSubmitBtn.querySelector('.btn__text');
+        if (textSpan) textSpan.textContent = 'Submitting Application...';
+      }
+      if (distributorSpinner) {
+        distributorSpinner.hidden = false;
+      }
+
+      try {
+        let response;
+        try {
+          response = await fetch('/api/enquiry', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(values)
+          });
+        } catch (netErr) {
+          throw new Error('Network connection error: Unable to reach WINGS8 servers. Please check your internet connection.');
+        }
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || !data.ok) {
+          if (data.errors) {
+            renderDistributorErrors(data.errors);
+          }
+          throw new Error(data.error || `Enquiry submission failed (HTTP ${response.status}). Please try again.`);
+        }
+
+        // Verified success state
+        if (confirmedEnquiryRef) confirmedEnquiryRef.textContent = data.enquiryRef || data.enquiry?.enquiryRef || 'W8-ENQ-SUCCESS';
+        if (confirmedEnquiryOrg) confirmedEnquiryOrg.textContent = values.organisation;
+        if (confirmedEnquiryEmail) confirmedEnquiryEmail.textContent = values.email;
+        if (confirmedEnquiryRegion) confirmedEnquiryRegion.textContent = values.region;
+
+        distributorForm.hidden = true;
+        if (distributorConfirmedBox) {
+          distributorConfirmedBox.hidden = false;
+          distributorCloseConfirmedBtn?.focus();
+        }
+      } catch (err) {
+        showDistributorStatus(err.message || 'An error occurred while submitting your application.', true);
+      } finally {
+        if (distributorSubmitBtn) {
+          distributorSubmitBtn.disabled = false;
+          const textSpan = distributorSubmitBtn.querySelector('.btn__text');
+          if (textSpan) textSpan.textContent = 'Submit Distributor Application';
+        }
+        if (distributorSpinner) {
+          distributorSpinner.hidden = true;
+        }
+      }
+    });
+  }
+
+  // Reset to submit another enquiry
+  distributorResetBtn?.addEventListener('click', () => {
+    if (distributorForm) {
+      distributorForm.reset();
+      distributorForm.hidden = false;
+    }
+    renderDistributorErrors({});
+    hideDistributorStatus();
+    if (distributorConfirmedBox) distributorConfirmedBox.hidden = true;
+    document.getElementById('dist-name')?.focus();
+  });
+
+  distributorCloseConfirmedBtn?.addEventListener('click', () => {
+    setDistributorOpen(false);
   });
 
   // Global Escape key handler
