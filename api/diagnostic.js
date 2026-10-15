@@ -28,6 +28,14 @@ async function handler(req, res) {
       length: process.env[k] ? process.env[k].length : 0
     }));
 
+  const customKeys = Object.keys(process.env)
+    .filter((k) => !k.startsWith('AWS_') && !k.startsWith('LAMBDA_') && !k.startsWith('_') && !k.startsWith('npm_') && !k.startsWith('NODE_') && !k.startsWith('PATH') && !k.startsWith('LD_') && !k.startsWith('LANG'))
+    .map((k) => ({
+      name: k,
+      hasValue: Boolean(process.env[k]),
+      length: process.env[k] ? process.env[k].length : 0
+    }));
+
   return res.status(200).json({
     ok: true,
     service: 'WINGS8 Backend & Razorpay Integration',
@@ -36,7 +44,8 @@ async function handler(req, res) {
     timestamp: new Date().toISOString(),
     razorpay,
     database: db,
-    envAudit: envAudits
+    envAudit: envAudits,
+    customKeys
   });
 }
 
