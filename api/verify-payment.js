@@ -1,5 +1,5 @@
-const { verifyPaymentSignature } = require('../lib/razorpay');
-const { getOrderByRef, recordVerifiedPayment } = require('../lib/db');
+const { verifyPaymentSignature, getKeyId, getKeySecret, isCredentialsConfigured } = require('../lib/razorpay');
+const { getOrderByRef, recordVerifiedPayment, createOrder } = require('../lib/db');
 const { netlifyAdapter } = require('../lib/netlify-adapter');
 
 async function handler(req, res) {
@@ -26,7 +26,39 @@ async function handler(req, res) {
       });
     }
 
-    const order = await getOrderByRef(orderRef);
+    let order = await getOrderByRef(orderRef);
+
+    // Ephemeral serverless container recovery: If order was created on a different Lambda instance,
+    // fetch verified details directly from Razorpay official API using server credentials.
+    if (!order && !razorpayOrderId.startsWith('order_sim_') && isCredentialsConfigured()) {
+      try {
+        const authHeader = 'Basic ' + Buffer.from(`${getKeyId()}:${getKeySecret()}`).toString('base64');
+        const rzRes = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}`, {
+          headers: { 'Authorization': authHeader }
+        });
+        if (rzRes.ok) {
+          const rzOrder = await rzRes.json();
+          order = await createOrder({
+            orderRef,
+            customer: {
+              name: rzOrder.notes?.customer_name || 'Customer',
+              email: rzOrder.notes?.customer_email || '',
+              phone: rzOrder.notes?.customer_phone || '',
+              region: rzOrder.notes?.region || 'India'
+            },
+            items: [],
+            totalInPaise: rzOrder.amount,
+            totalInINR: rzOrder.amount / 100,
+            currency: rzOrder.currency || 'INR',
+            razorpayOrderId: rzOrder.id,
+            isSimulated: false
+          });
+        }
+      } catch (fetchErr) {
+        console.warn('[Serverless Order Recovery Failed]:', fetchErr.message);
+      }
+    }
+
     if (!order) {
       return res.status(404).json({ ok: false, error: `Order not found with reference: ${orderRef}` });
     }
