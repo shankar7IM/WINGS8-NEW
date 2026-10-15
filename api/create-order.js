@@ -1,6 +1,6 @@
 const { calculateOrderTotal } = require('../lib/products');
 const { createRazorpayOrder, getKeyId, isCredentialsConfigured } = require('../lib/razorpay');
-const { createOrder } = require('../lib/db');
+const { createOrder, generateOrderRef } = require('../lib/db');
 const { netlifyAdapter } = require('../lib/netlify-adapter');
 
 async function handler(req, res) {
@@ -35,6 +35,9 @@ async function handler(req, res) {
     // Calculate verified totals on server (Never trust client prices)
     const calculation = calculateOrderTotal(items);
 
+    // Pre-allocate persistent order reference
+    const orderRef = generateOrderRef();
+
     // Create Razorpay Order
     const receipt = `rcpt_${Date.now()}`;
     let rzOrder;
@@ -44,6 +47,7 @@ async function handler(req, res) {
         currency: calculation.currency,
         receipt,
         notes: {
+          order_ref: orderRef,
           customer_name: customer.name,
           customer_email: customer.email,
           customer_phone: customer.phone,
@@ -69,6 +73,7 @@ async function handler(req, res) {
 
     // Save order in database
     const savedOrder = await createOrder({
+      orderRef,
       customer,
       items: calculation.items,
       totalInPaise: calculation.totalInPaise,

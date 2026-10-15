@@ -1,4 +1,5 @@
-const { findOrderByEmailAndRef, getOrderByRef } = require('../lib/db');
+const { findOrderByEmailAndRef, getOrderByRef, createOrder } = require('../lib/db');
+const { getKeyId, getKeySecret, isCredentialsConfigured } = require('../lib/razorpay');
 const { netlifyAdapter } = require('../lib/netlify-adapter');
 
 async function handler(req, res) {
@@ -20,11 +21,62 @@ async function handler(req, res) {
     return res.status(400).json({ ok: false, error: 'orderRef parameter is required.' });
   }
 
+  const cleanRef = orderRef.trim();
+  const cleanEmail = email && typeof email === 'string' ? email.toLowerCase().trim() : '';
+
   let order = null;
-  if (email && typeof email === 'string' && email.trim()) {
-    order = await findOrderByEmailAndRef(orderRef.trim(), email.trim());
+  if (cleanEmail) {
+    order = await findOrderByEmailAndRef(cleanRef, cleanEmail);
   } else {
-    order = await getOrderByRef(orderRef.trim());
+    order = await getOrderByRef(cleanRef);
+  }
+
+  // Cross-container serverless fallback: If order not found in ephemeral container storage,
+  // query official Razorpay API using server credentials.
+  if (!order && isCredentialsConfigured()) {
+    try {
+      const authHeader = 'Basic ' + Buffer.from(`${getKeyId()}:${getKeySecret()}`).toString('base64');
+      const rzRes = await fetch('https://api.razorpay.com/v1/orders?count=25', {
+        headers: { 'Authorization': authHeader }
+      });
+      if (rzRes.ok) {
+        const data = await rzRes.json();
+        const matched = data.items?.find((i) => {
+          const notesRef = (i.notes?.order_ref || '').trim();
+          const notesEmail = (i.notes?.customer_email || '').toLowerCase().trim();
+          if (notesRef === cleanRef) {
+            return !cleanEmail || notesEmail === cleanEmail;
+          }
+          if (i.id === cleanRef) {
+            return !cleanEmail || notesEmail === cleanEmail;
+          }
+          return false;
+        });
+
+        if (matched) {
+          order = await createOrder({
+            orderRef: matched.notes?.order_ref || cleanRef,
+            customer: {
+              name: matched.notes?.customer_name || 'Customer',
+              email: matched.notes?.customer_email || cleanEmail || '',
+              phone: matched.notes?.customer_phone || '',
+              region: matched.notes?.region || 'India'
+            },
+            items: [],
+            totalInPaise: matched.amount,
+            totalInINR: matched.amount / 100,
+            currency: matched.currency || 'INR',
+            razorpayOrderId: matched.id,
+            isSimulated: false
+          });
+          if (matched.status === 'paid' || matched.amount_paid > 0) {
+            order.status = 'paid';
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[Order Status Serverless Recovery Failed]:', err.message);
+    }
   }
 
   if (!order) {
