@@ -62,32 +62,15 @@ async function decalTexture(logoUrl) {
   img.src = logoUrl;
   await img.decode();
   if (document.fonts && document.fonts.load) {
-    await document.fonts.load('800 100px "Plus Jakarta Sans"').catch(() => {});
-    await document.fonts.load('700 100px Carlito').catch(() => {});
+    await document.fonts.load('700 100px "Fira Sans"').catch(() => {});
   }
 
   const size = 512, c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d');
-  const w = 330, h = (w * img.naturalHeight) / img.naturalWidth;
-  g.shadowColor = 'rgba(255,255,255,0.55)';   // faint rim so the black heart reads on black carbon
-  g.shadowBlur = 6;
-  g.save();
-  g.translate(size / 2, 40 + h / 2);
-  g.rotate(Math.PI);
-  g.drawImage(img, -w / 2, -h / 2, w, h);
-  g.restore();
-  g.shadowBlur = 0;
-
-  g.font = '800 116px "Plus Jakarta Sans", Carlito, Calibri, Arial, sans-serif';
-  g.textBaseline = 'alphabetic';
-  const left = 'WINGS', right = '8';
-  const total = g.measureText(left).width + g.measureText(right).width;
-  const x = (size - total) / 2, y = 40 + h + 120;
-  g.fillStyle = '#ffffff';
-  g.fillText(left, x, y);
-  g.fillStyle = '#e0161c';
-  g.fillText(right, x + g.measureText(left).width, y);
+  const w = 330;
+  const h = (w * img.naturalHeight) / img.naturalWidth;
+  g.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
 
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -134,11 +117,11 @@ function tvBackDecalTexture() {
 
   // Laser-etched subtle regulatory markings
   g.fillStyle = 'rgba(255, 255, 255, 0.28)';
-  g.font = '700 32px "Plus Jakarta Sans", Carlito, Arial, sans-serif';
+  g.font = '700 32px "Fira Sans", Arial, sans-serif';
   g.fillText('WINGS8 TV', size / 2, 120);
 
   g.fillStyle = 'rgba(255, 255, 255, 0.20)';
-  g.font = '500 20px "Plus Jakarta Sans", Carlito, Arial, sans-serif';
+  g.font = '500 20px "Fira Sans", Arial, sans-serif';
   g.fillText('HDMI · 4K UHD · Sovereign W8 OS', size / 2, 170);
   g.fillText('Model: W8-TV · Input: 5V = 2A', size / 2, 210);
 
@@ -147,13 +130,13 @@ function tvBackDecalTexture() {
   g.lineWidth = 2;
   // CE badge
   g.strokeRect(size / 2 - 80, 270, 48, 30);
-  g.font = '700 18px "Plus Jakarta Sans", sans-serif';
+  g.font = '700 18px "Fira Sans", Arial, sans-serif';
   g.fillText('CE', size / 2 - 56, 285);
   // FC badge
   g.strokeRect(size / 2 + 32, 270, 48, 30);
   g.fillText('FC', size / 2 + 56, 285);
 
-  g.font = '400 18px "Plus Jakarta Sans", Carlito, Arial, sans-serif';
+  g.font = '400 18px "Fira Sans", Arial, sans-serif';
   g.fillText('Designed by WINGS8', size / 2, 350);
 
   const t = new THREE.CanvasTexture(c);

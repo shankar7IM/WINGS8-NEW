@@ -1,19 +1,20 @@
 /* Wings8: Design tokens measured from the company deck and brand identity */
 :root {
-  --black: #000;
-  --ink: #111;
-  --ink-2: #1e1e22;
-  --line-dark: #2a2a2e;
-  --red: #e0161c;
-  --red-on-dark: #ff5257; /* same red, lightened so small text clears 4.5:1 on #111 */
-  --red-text: #c4121a;    /* same red, deepened so small text clears 4.5:1 on white and paper */
-  --white: #fff;
-  --paper: #f4f4f5;
-  --line-light: #e1e1e4;
-  --mute-dark: #b8b8be;
-  --mute-light: #6e6e73;
+  --black: #0B1F4B;
+  --ink: #0B1F4B;
+  --ink-2: #0B1F4B;
+  --line-dark: #E7E9ED;
+  --red: #FF9933;
+  --red-on-dark: #FF9933;
+  --red-text: #0B1F4B;
+  --white: #FFFFFF;
+  --paper: #F4F6FA;
+  --line-light: #E7E9ED;
+  --mute-dark: #E7E9ED;
+  --mute-light: #5B6577;
+  --saffron-tint: #FFE6CC;
 
-  --font: Carlito, Calibri, "Segoe UI", Arial, sans-serif;
+  --font: "Fira Sans", Arial, sans-serif;
   --wrap: 1180px;
   --gutter: clamp(20px, 5vw, 56px);
   --nav-h: 68px;
@@ -24,6 +25,7 @@
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 14px); }
 body {
   margin: 0;
+  overflow-x: clip;
   font-family: var(--font);
   font-size: 1.125rem;
   line-height: 1.6;
@@ -43,7 +45,7 @@ a { color: inherit; }
 
 /* ---------- wordmark & brand ---------- */
 .wordmark {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font);
   font-weight: 800;
   font-size: 1.5rem;
   letter-spacing: -0.025em;
@@ -75,14 +77,13 @@ a { color: inherit; }
 .brand__logo {
   height: 42px;
   width: auto;
-  transform: rotate(180deg);
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+  object-fit: contain;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform, filter;
   flex-shrink: 0;
 }
 .brand:hover .brand__logo {
-  transform: rotate(180deg) scale(1.06) translateY(-1px);
-  filter: drop-shadow(0 4px 12px rgba(224, 22, 28, 0.35));
+  transform: translateY(-1px);
 }
 .brand:hover .wordmark span {
   transform: translateY(-1px) scale(1.06);
@@ -313,8 +314,8 @@ a { color: inherit; }
   cursor: pointer;
   transition: background .15s, border-color .15s, color .15s, transform .2s ease;
 }
-.btn--red { background: var(--red); color: var(--white); }
-.btn--red:hover { background: #c4121a; transform: translateY(-2px); }
+.btn--red { background: var(--red); color: var(--ink); }
+.btn--red:hover { background: #E8872A; color: var(--ink); transform: translateY(-2px); }
 .btn--ghost { border-color: #c9c9ce; color: var(--ink); background: transparent; }
 .btn--ghost:hover { border-color: var(--ink); background: var(--paper); transform: translateY(-2px); }
 
@@ -323,7 +324,7 @@ a { color: inherit; }
 .hero__dark { background: var(--white); color: var(--ink); display: flex; align-items: center; padding: 72px var(--gutter) 72px max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter)));
   padding-left: max(var(--gutter), calc((100cqw - var(--wrap)) / 2 + var(--gutter))); }
 .hero__title {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font);
   font-size: clamp(3rem, 7.8vw, 5.8rem);
   line-height: 0.94;
   font-weight: 800;
@@ -1686,7 +1687,7 @@ a { color: inherit; }
 .apps-card__title {
   font-size: 1.24rem;
   font-weight: 800;
-  color: #111116;
+  color: var(--ink);
   line-height: 1.22;
   margin: 0 0 10px;
   letter-spacing: -0.015em;
@@ -3265,8 +3266,8 @@ a { color: inherit; }
 }
 
 .distributor-modal__logo {
-  width: 32px;
-  height: 32px;
+  width: 118px;
+  height: 38px;
   object-fit: contain;
   display: block;
 }
@@ -3476,7 +3477,7 @@ a { color: inherit; }
 
 .distributor-status-banner.is-error {
   background: #fde8e8;
-  color: #c4121a;
+  color: var(--ink);
   border: 1px solid #f8b4b4;
 }
 
@@ -3954,7 +3955,7 @@ a { color: inherit; }
   .js .reveal, .js .stagger > *, .js .d-step { opacity: 1; transform: none; clip-path: none; animation: none !important; transition: none; }
   .js .sec__head::before, .js .sec__head::after, .js .timeline::before { transform: none; transition: none; }
   .tile:hover, .card:hover, .btn--red:hover, .shop-card:hover, .client-card:hover, #launch .launch-tv:hover, #launch .launch-specs > div:hover .spec-icon-badge { transform: none !important; }
-  .brand__logo:hover { transform: rotate(180deg) !important; filter: none !important; }
+  .brand__logo:hover { transform: none !important; filter: none !important; }
   .progress { display: none; }
 }
 
