@@ -218,7 +218,7 @@ if (typeof document !== 'undefined') {
   if (shopTvStage && 'WebGLRenderingContext' in window) {
     const bootShopTv = () => import('./stick3d.js?v=2.3.0')
       .then((m) => m.mountStick(shopTvStage, {
-        logoUrl: shopTvStage.dataset.logo || 'assets/wings8-symbol-color.png',
+        logoUrl: shopTvStage.dataset.logo || 'assets/wings8-wordmark-reversed.png',
         reduceMotion,
         model: 'tv',
         scrollTurn: false,
@@ -238,7 +238,7 @@ if (typeof document !== 'undefined') {
   if (shopUsbStage && 'WebGLRenderingContext' in window) {
     const bootShopUsb = () => import('./stick3d.js?v=2.3.0')
       .then((m) => m.mountStick(shopUsbStage, {
-        logoUrl: shopUsbStage.dataset.logo || 'assets/wings8-symbol-mono-white.png',
+        logoUrl: shopUsbStage.dataset.logo || 'assets/wings8-wordmark-reversed.png',
         reduceMotion,
         model: 'usb',
         scrollTurn: false,
@@ -706,7 +706,7 @@ if (typeof document !== 'undefined') {
             currency: serverOrder.currency || 'INR',
             name: 'WINGS8',
             description: 'Launch Hardware Reservation',
-            image: 'assets/wings8-symbol-color.png',
+            image: 'assets/wings8-wordmark-reversed.png',
             order_id: serverOrder.razorpayOrderId,
             prefill: {
               name: serverOrder.customer?.name || data.name,
