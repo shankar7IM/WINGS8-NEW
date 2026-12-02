@@ -519,7 +519,7 @@ export async function mountStick(host, { logoUrl, reduceMotion = false, model: s
   const lean = new THREE.Group();
   const tilt = new THREE.Group();
   const [usbTexture, usbBackTexture] = await Promise.all([
-    loadTexture('assets/w8-usb-upright.png'),
+    loadTexture('assets/w8-usb-upright-transparent.png'),
     loadTexture('assets/w8-usb-back.png')
   ]);
   const parts = buildStick(await decalTexture(logoUrl), usbTexture, usbBackTexture);

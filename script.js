@@ -192,7 +192,7 @@ if (typeof document !== 'undefined') {
     const switcher = document.querySelector('.stage-switch');
     const caption = document.getElementById('stageCaption');
 
-    const boot = () => import('./stick3d.js?v=2.3.0')
+    const boot = () => import('./stick3d.js?v=2.4.0')
       .then((m) => m.mountStick(stage, { logoUrl: stage.dataset.logo, reduceMotion, model: stage.dataset.model || 'usb' }))
       .then((view) => {
         active3DView = view;
@@ -216,7 +216,7 @@ if (typeof document !== 'undefined') {
   // ---------- W8 TV Shop Card 3D Product Stage ----------
   const shopTvStage = document.getElementById('shopCardTvStage');
   if (shopTvStage && 'WebGLRenderingContext' in window) {
-    const bootShopTv = () => import('./stick3d.js?v=2.3.0')
+    const bootShopTv = () => import('./stick3d.js?v=2.4.0')
       .then((m) => m.mountStick(shopTvStage, {
         logoUrl: shopTvStage.dataset.logo || 'assets/wings8-wordmark-reversed.png',
         reduceMotion,
@@ -236,7 +236,7 @@ if (typeof document !== 'undefined') {
   // ---------- W8 USB Shop Card 3D Product Stage ----------
   const shopUsbStage = document.getElementById('shopCardUsbStage');
   if (shopUsbStage && 'WebGLRenderingContext' in window) {
-    const bootShopUsb = () => import('./stick3d.js?v=2.3.0')
+    const bootShopUsb = () => import('./stick3d.js?v=2.4.0')
       .then((m) => m.mountStick(shopUsbStage, {
         logoUrl: shopUsbStage.dataset.logo || 'assets/wings8-wordmark-reversed.png',
         reduceMotion,
@@ -345,7 +345,7 @@ if (typeof document !== 'undefined') {
             <div class="cart-item__thumb">
               ${item.id === 'w8-tv'
                 ? '<img src="assets/w8-tv-upright.png" alt="W8 TV">'
-                : '<img src="assets/w8-usb-upright.png" alt="W8 USB">'
+                : '<img src="assets/w8-usb-upright-transparent.png" alt="W8 USB">'
               }
             </div>
             <div class="cart-item__info">
